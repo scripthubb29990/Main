@@ -1,11 +1,22 @@
 
+-- NOAH HUB | MM2 Coin Auto Farm
+-- Sistema experimental: pode precisar de ajustes.
+
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
+-- Remove a interface anterior
+local playerGui = player:WaitForChild("PlayerGui")
+local oldGui = playerGui:FindFirstChild("NOAH_HUB")
+if oldGui then
+    oldGui:Destroy()
+end
+
+-- GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "NOAH_HUB"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.fromOffset(260, 390)
@@ -18,6 +29,12 @@ frame.Parent = gui
 Instance.new("UICorner", frame).CornerRadius =
     UDim.new(0, 12)
 
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 7)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = frame
+
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 55)
 title.BackgroundTransparency = 1
@@ -25,16 +42,108 @@ title.Text = "NOAH HUB"
 title.TextColor3 = Color3.fromRGB(60, 255, 140)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 25
+title.LayoutOrder = 0
 title.Parent = frame
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 7)
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = frame
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(0.9, 0, 0, 24)
+status.BackgroundTransparency = 1
+status.Text = "Status: aguardando"
+status.TextColor3 = Color3.fromRGB(220, 220, 220)
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.LayoutOrder = 1
+status.Parent = frame
 
-title.LayoutOrder = 0
+-- AUTO FARM
+local farmEnabled = false
+local farmSession = 0
+local lastAttempt = setmetatable({}, {__mode = "k"})
 
+local function getCoins()
+    local container = workspace:FindFirstChild("CoinContainer", true)
+    local scanRoot = container or workspace
+    local coins = {}
+
+    for _, obj in ipairs(scanRoot:GetDescendants()) do
+        if obj:IsA("BasePart")
+            and obj.Name == "Coin_Server"
+            and obj:IsDescendantOf(workspace) then
+
+            table.insert(coins, obj)
+        end
+    end
+
+    return coins
+end
+
+local function findNearestCoin(root, coins)
+    local nearest = nil
+    local shortestDistance = math.huge
+    local now = os.clock()
+
+    for _, coin in ipairs(coins) do
+        if coin.Parent and now - (lastAttempt[coin] or 0) > 1.5 then
+            local distance = (root.Position - coin.Position).Magnitude
+
+            if distance < shortestDistance then
+                shortestDistance = distance
+                nearest = coin
+            end
+        end
+    end
+
+    return nearest
+end
+
+local function setAutoFarm(enabled)
+    farmEnabled = enabled
+    farmSession = farmSession + 1
+
+    local session = farmSession
+
+    if not enabled then
+        status.Text = "Auto Farm: OFF"
+        return
+    end
+
+    status.Text = "Procurando moedas..."
+
+    task.spawn(function()
+        while farmEnabled
+            and session == farmSession
+            and gui.Parent do
+
+            local character = player.Character
+            local root = character and
+                character:FindFirstChild("HumanoidRootPart")
+            local humanoid = character and
+                character:FindFirstChildOfClass("Humanoid")
+
+            if root and humanoid and humanoid.Health > 0 then
+                local coins = getCoins()
+                local coin = findNearestCoin(root, coins)
+
+                if coin then
+                    lastAttempt[coin] = os.clock()
+                    status.Text = "Indo até uma moeda..."
+
+                    -- Tenta encostar na moeda
+                    root.CFrame = CFrame.new(coin.Position)
+                    task.wait(0.35)
+                else
+                    status.Text = "Aguardando moedas..."
+                    task.wait(0.7)
+                end
+            else
+                status.Text = "Aguardando personagem..."
+                task.wait(1)
+            end
+        end
+    end)
+end
+
+-- BOTÕES
 local function addButton(name, callback)
     local button = Instance.new("TextButton")
     button.Size = UDim2.new(0.9, 0, 0, 36)
@@ -68,11 +177,14 @@ addButton("GUN DROP INDICATOR", function(v)
     print("Gun Drop Indicator:", v)
 end)
 
+addButton("AUTO FARM COINS", setAutoFarm)
+
 addButton("ANTI FLING", function(v)
     print("Anti Fling:", v)
 end)
 
 addButton("CLOSE MENU", function()
+    setAutoFarm(false)
     gui:Destroy()
 end)
 
