@@ -1,0 +1,79 @@
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "NOAH_HUB"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(260, 390)
+frame.Position = UDim2.new(0.5, -130, 0.5, -195)
+frame.BackgroundColor3 = Color3.fromRGB(15, 18, 22)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+Instance.new("UICorner", frame).CornerRadius =
+    UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 55)
+title.BackgroundTransparency = 1
+title.Text = "NOAH HUB"
+title.TextColor3 = Color3.fromRGB(60, 255, 140)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 25
+title.Parent = frame
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 7)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = frame
+
+title.LayoutOrder = 0
+
+local function addButton(name, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0.9, 0, 0, 36)
+    button.BackgroundColor3 = Color3.fromRGB(32, 48, 39)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Text = name .. " : OFF"
+    button.Parent = frame
+
+    Instance.new("UICorner", button)
+
+    local active = false
+
+    button.MouseButton1Click:Connect(function()
+        active = not active
+        button.Text = name .. (active and " : ON" or " : OFF")
+        callback(active)
+    end)
+end
+
+addButton("PLAYER ESP", function(v)
+    print("Player ESP:", v)
+end)
+
+addButton("COIN INDICATOR", function(v)
+    print("Coin Indicator:", v)
+end)
+
+addButton("GUN DROP INDICATOR", function(v)
+    print("Gun Drop Indicator:", v)
+end)
+
+addButton("ANTI FLING", function(v)
+    print("Anti Fling:", v)
+end)
+
+addButton("CLOSE MENU", function()
+    gui:Destroy()
+end)
+
+print("NOAH HUB carregado!")
